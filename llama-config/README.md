@@ -79,6 +79,10 @@ llama-swap file:
 - So are hand-written models of any engine other than `llamacpp` (e.g. a
   Radiance or strata server under `engine: generic`), which this script can't
   generate: they're appended after the generated models, comments included.
+  A hand-written model's name or alias wins over a generated model of the same
+  name, which is left out; that's how `inkling-2-mini` on mini-ubuntu is
+  Radiance while the llama.cpp build stays reachable as a `<new>=<base>` variant
+  (`inkling-2-mini-llamacpp=inkling-2-mini` in models.conf).
 - The new file is checked with `ai-swap -check` first; if it fails, the old file
   is left in place. The previous file is kept as `config.yaml.bak`.
 - Models that need a forked llama.cpp are left out (ai-swap has no `unlisted`).
