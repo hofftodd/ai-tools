@@ -563,7 +563,21 @@ if [[ "$LLAMA_BACKEND" == ai-swap ]]; then
     echo "    args: $(yaml_list "--n-gpu-layers $DEFAULT_NGL --threads $DEFAULT_THREADS $COMMON_FLAGS")"
     echo
     echo "models:"
+    # Names and aliases of the hand-written models carried over below: a generated model by the same
+    # name gives way, so a hand-written entry can take over a name (e.g. inkling-2-mini on Radiance).
+    declare -A HAND_NAME=()
+    if [[ -f "$AISWAP_CONFIG" ]] && have yq; then
+      while IFS= read -r hn; do [[ -n "$hn" ]] && HAND_NAME[$hn]=1; done < <(
+        yq -r '.models // {} | to_entries | .[] | select(.value.engine != "llamacpp") | (.key, (.value.aliases // [])[])' "$AISWAP_CONFIG" 2>/dev/null || true)
+    fi
     for a in "${ALIASES[@]}"; do
+      if [[ -n "${HAND_NAME[$a]:-}" ]]; then
+        echo "  # $a: the llama.cpp entry gives way to the hand-written model of that name below"
+        # The clients written further down list this name too; give them the hand-written model's ctx.
+        hctx="$(A="$a" yq -r '.models[strenv(A)].ctx // ""' "$AISWAP_CONFIG" 2>/dev/null || true)"
+        [[ "$hctx" =~ ^[0-9]+$ ]] && CTX_FOR[$a]="$hctx"
+        continue
+      fi
       if needs_fork "$a"; then
         echo "  # $a: skipped, needs the PrismML llama.cpp fork"
         continue
